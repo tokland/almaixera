@@ -75,7 +75,13 @@ def menu( request, missatge=None ):
     remainingsecs = 0
     if coope:
         remainingsecs = (proper_tancament(coope)-datetime.now()).total_seconds()
+    # dates de recollida on el soci ja te productes demanats: el boto del menu
+    # diu "Edita comanda" en lloc de "Crea comanda"
+    dates_amb_comanda = sorted({str(d) for d in Comanda.objects.filter(
+            soci=request.user.soci, data_recollida__gte=date.today(),
+            detallcomanda__isnull=False).values_list('data_recollida', flat=True)})
     return render( request, 'menu.html', {
+            "dates_amb_comanda" : json.dumps(dates_amb_comanda),
             "missatge" : missatge,
             "data_form" : ProperesComandesForm(request.POST, user=user),
             "super" : request.user.is_superuser,

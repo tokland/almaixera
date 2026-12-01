@@ -49,7 +49,7 @@ input , .boto , select {
         <form action="fer_comanda2" method="get">
                 {% if data_form %}
                     {{data_form.as_p}}
-                    <button class="boto" onclick="submit()">Crea o edita comanda</button>
+                    <button class="boto" id="boto-comanda" onclick="submit()">Crea o edita comanda</button>
                 {% endif %}
         </form>
         <button class="navbutton menubutton" onclick="location.href='{% url 'home' %}admin/comandes/comandastock/'">Comanda<br>d'estoc</button>
@@ -93,6 +93,15 @@ input , .boto , select {
 
 
 {% block custom_scripts %}
+
+// "Crea comanda" o "Edita comanda" segons si ja hi ha comanda per la data triada
+var dates_amb_comanda = {{ dates_amb_comanda|safe }}
+function actualitza_boto_comanda() {
+    var data = $('#id_data_recollida').val()
+    $('#boto-comanda').text( dates_amb_comanda.indexOf(data) >= 0 ? "Edita comanda" : "Crea comanda" )
+}
+$('#id_data_recollida').change( actualitza_boto_comanda )
+actualitza_boto_comanda()
 
 var item = $('#temps_restant')
 var temps_restant = parseInt( "{{remaining_secs}}" )
