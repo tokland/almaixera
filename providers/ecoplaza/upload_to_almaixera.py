@@ -441,6 +441,40 @@ def summary_line(plan: SyncPlan) -> str:
     )
 
 
+def format_report(plan: SyncPlan, dry_run: bool = False) -> str:
+    """A human-readable list of what the sync changed, by product name.
+
+    This is what the weekly report email shows (see cron-sync.sh): the summary
+    line, then every created, updated and disabled product with its name.
+    """
+    lines = [("Dry run, nothing written. Plan: " if dry_run else "Sync complete: ")
+             + summary_line(plan)]
+    if plan.to_create:
+        lines += ["", f"Created ({len(plan.to_create)}):"]
+        for payload in sorted(plan.to_create, key=lambda p: p.nom.lower()):
+            tag = "  (disabled)" if not payload.actiu else ""
+            lines.append(f"  [{payload.sku}] {payload.nom}  {payload.preu} €{tag}")
+    if plan.to_update:
+        lines += ["", f"Updated ({len(plan.to_update)}):"]
+        for old, payload in sorted(plan.to_update, key=lambda t: t[1].nom.lower()):
+            lines.append(f"  [{payload.sku}] {payload.nom}: {'; '.join(old.changes(payload))}")
+    if plan.to_disable:
+        lines += ["", f"Disabled ({len(plan.to_disable)}):"]
+        for existing in sorted(plan.to_disable, key=lambda e: (e.nom or "").lower()):
+            lines.append(f"  [{existing.sku}] {existing.nom}")
+    if plan.skipped:
+        lines += ["", f"Skipped ({len(plan.skipped)}):"]
+        for sku, nom, reason in plan.skipped:
+            lines.append(f"  [{sku}] {nom}: {reason}")
+    return "\n".join(lines) + "\n"
+
+
+def write_report(path: str, plan: SyncPlan, dry_run: bool) -> None:
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(format_report(plan, dry_run))
+    print(f"Wrote the change report to {path}", file=sys.stderr)
+
+
 def write_skipped(path: str, plan: SyncPlan) -> None:
     """Dump the skipped products to a CSV (sku, name, reason)."""
     import csv
@@ -463,7 +497,7 @@ def apply_plan(client: AlmaixeraClient, plan: SyncPlan) -> None:
         )
     for existing in plan.to_disable:
         client.disable_product(existing.id)
-        print(f"  disabled #{existing.id} [{existing.sku}]", file=sys.stderr)
+        print(f"  disabled #{existing.id} [{existing.sku}] {existing.nom}", file=sys.stderr)
 
 
 # --------------------------------------------------------------------------- #
@@ -497,6 +531,12 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
         metavar="PATH",
         help="write the skipped products (sku, name, reason) to this CSV",
     )
+    parser.add_argument(
+        "--report",
+        default=None,
+        metavar="PATH",
+        help="write the created/updated/disabled products, by name, to this file",
+    )
     return parser.parse_args(argv)
 
 
@@ -521,10 +561,14 @@ def main(argv: list[str]) -> int:
 
     if args.dry_run:
         print(f"Dry run: no changes made. Plan: {summary_line(plan)}", file=sys.stderr)
+        if args.report is not None:
+            write_report(args.report, plan, dry_run=True)
         return 0
 
     apply_plan(client, plan)
     print(f"Sync complete: {summary_line(plan)}", file=sys.stderr)
+    if args.report is not None:
+        write_report(args.report, plan, dry_run=False)
     return 0
 
 

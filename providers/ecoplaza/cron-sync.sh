@@ -15,6 +15,9 @@ set -uo pipefail
 ENV_FILE=${SYNC_ENV_FILE:-/etc/almaixera-sync.env}
 LOG_DIR=${SYNC_LOG_DIR:-/var/log/almaixera}
 LOG=$LOG_DIR/ecoplaza-sync.log
+# Names of what this run created/updated/disabled, written by
+# upload_to_almaixera.py --report; it is the body of the OK email.
+REPORT=$LOG_DIR/ecoplaza-sync-report.txt
 LOCK=/var/lock/almaixera-ecoplaza-sync.lock
 
 mkdir -p "$LOG_DIR" "$(dirname "$LOCK")"
@@ -38,7 +41,8 @@ run() {
         echo "[ecoplaza-sync] ERROR: no ALMAIXERA_PASSWORD in $ENV_FILE, aborting"
         return 1
     fi
-    /app/providers/ecoplaza/sync.sh ${SYNC_ARGS:-} 2>&1
+    rm -f "$REPORT"
+    /app/providers/ecoplaza/sync.sh ${SYNC_ARGS:-} --report "$REPORT" 2>&1
     local status=$?
     echo "[ecoplaza-sync] finished $(date -Iseconds) with status $status"
     return $status
@@ -61,7 +65,11 @@ notify_email() {
     local status=$1 subject body
     if [ "$status" -eq 0 ]; then
         subject="[almaixera] ecoplaza sync OK ($(date '+%d/%m %H:%M'))"
-        body=$(tail -n 15 "$LOG")
+        if [ -s "$REPORT" ]; then
+            body=$(cat "$REPORT")
+        else
+            body=$(tail -n 15 "$LOG")
+        fi
     else
         subject="[almaixera] ecoplaza sync FAILED (status $status)"
         body=$(tail -n 50 "$LOG")

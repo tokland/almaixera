@@ -54,8 +54,9 @@ docker/start.sh --mode prod --sync-password 'secret' rostoll-db.sql.gz
 Default schedule is `0 23 * * 2` (Tuesday at 23:00, `Europe/Madrid`), settable
 with `--sync-schedule`. Output goes to `/var/log/almaixera/ecoplaza-sync.log`
 and to `docker logs`. When the env file (`docker/pro.env`) sets the `SMTP_*`
-credentials, the job also emails a report of every run — OK with the last log
-lines, FAILED with the log tail; see `notify_email.py`. See the
+credentials, the job also emails a report of every run — OK with the names
+of the products created, updated and disabled (`--report`), FAILED with the
+log tail; see `notify_email.py`. See the
 *Sincronitzacio setmanal* section of the top-level README for the full list of
 flags.
 
