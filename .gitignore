@@ -4,7 +4,7 @@ db.sqlite3
 email_settings.py
 migrations
 env/
-static/
+/static/
 virtualenv*
 django1/settings.py
 

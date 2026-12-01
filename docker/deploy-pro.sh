@@ -126,7 +126,7 @@ rsync_args=(-az --info=stats1 --human-readable
     --exclude '.git/'
     --exclude '__pycache__/' --exclude '*.py[cod]'
     --exclude '.mypy_cache/'
-    --exclude 'static/'
+    --exclude '/static/'
     --exclude '*.sql.gz' --exclude '*.sql'
     --exclude 'db.sqlite3'
     --exclude 'env/' --exclude 'virtualenv*' --exclude '.venv/'
