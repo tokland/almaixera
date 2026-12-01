@@ -46,12 +46,28 @@ border-color: #86A328;
   max-height: 300px
 }
 
-/* Basket */
-.products { display: flex }
-.products-list { width: 50%; padding: 5px }
-.products-basket { width: 50%; padding: 5px }
+/* Two columns: products (left) and basket (right). The top bars share a
+   grid row, so both accordions start at the same height. */
+.products {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 10px; align-items: start;
+}
 .products h2 { text-align: center }
-#products-basket { margin-top: 27px; }
+
+.column-bar {
+  position: sticky; top: 0; z-index: 10; align-self: stretch;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px; margin-bottom: 6px; background: #eef3dc; border-radius: 6px;
+}
+
+/* Product search (left bar) */
+.product-search input[type=search] { flex-grow: 1; min-width: 10em; padding: 4px 6px; }
+.product-search .search-status { font-size: small; color: #555; }
+
+/* Totals + send (right bar) */
+.totals-bar .totalbox { white-space: nowrap; }
+.totals-bar input[type=submit] { margin-left: auto; }
+.search-count { font-weight: normal; }
 {% endblock %}
 
 
@@ -60,6 +76,7 @@ border-color: #86A328;
 <link rel="stylesheet" href="/static/jquery-ui.css">
 <script src="/static/js/jquery-ui.js"></script>
 <script src="{% static 'basket.js' %}"></script>
+<script src="{% static 'product-search.js' %}"></script>
 <script type="text/javascript">
   $(function () {
     $(".accordion").accordion({
@@ -70,6 +87,11 @@ border-color: #86A328;
   $(() => {
     const basket = new Basket({products: products, updateTotals: calcula_tot});
     basket.init();
+    new ProductSearch({
+      input: "#product-search-input",
+      status: ".search-status",
+      accordion: "#products-list .accordion",
+    }).init();
   });
 </script>
 
@@ -97,17 +119,26 @@ border-color: #86A328;
 </div>
 
 <h2>Comanda</h2>
-<div class="totalbox">Total aproximat: <input type="text" class="total" disabled /></div>
-<div class="totalbox">Total amb increment: <input type="text" class="totalinc" disabled /></div>
 
 <div class="products">
+  <div class="column-bar product-search">
+    <input type="search" id="product-search-input" placeholder="Cerca producte o proveïdor" autocomplete="off" aria-label="Cerca producte">
+    <button type="button" class="search-clear" aria-label="Esborra la cerca">&#x2715;</button>
+    <span class="search-status" aria-live="polite"></span>
+  </div>
+
+  <div class="column-bar totals-bar">
+    <div class="totalbox">Total aproximat: <input type="text" class="total" disabled /></div>
+    <div class="totalbox">Total amb increment: <input type="text" class="totalinc" disabled /></div>
+    <input type="submit" form="comanda" value="Envia" />
+  </div>
+
   <div id="products-list">
     <form method="post" id="comanda">{% csrf_token %}
       {% if form %}
       {{ form.as_p }}
       {% endif %}
       <b style="background-color:yellow;">{{form.cleaned_data.data_recollida}}</b>
-      <input type="submit" value="Envia" /> <br>
 
       <div class="accordion">
         {% for aprod in aproductes %}
